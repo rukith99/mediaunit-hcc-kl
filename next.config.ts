@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents / partialPrefetching are left off: the site doesn't use "use cache",
+  // and the Cloudflare adapter doesn't fully support Cache Components yet.
   turbopack: {
     rules: {
       "*.css": {
@@ -15,3 +14,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` use Cloudflare bindings and the Workers env locally (no effect on the production build).
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();

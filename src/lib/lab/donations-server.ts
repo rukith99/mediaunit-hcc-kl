@@ -119,7 +119,8 @@ export function parseSlip(v: unknown): Slip | null {
 /** Very small per-instance rate limit, so the form can't be used to flood storage. */
 const hits = new Map<string, number[]>()
 export function rateLimited(req: Request, limit = 20, windowMs = 10 * 60_000) {
-  const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim()
+  // Cloudflare sets cf-connecting-ip; other hosts use x-forwarded-for
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "local").split(",")[0].trim()
   const now = Date.now()
   const list = (hits.get(ip) || []).filter((t) => now - t < windowMs)
   list.push(now)
