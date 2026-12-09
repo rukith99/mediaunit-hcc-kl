@@ -1,10 +1,12 @@
 import "server-only"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
-import type { Donation, DonationType, Slip } from "./donations"
+import { LAB_CONFIG } from "./config"
+import type { Donation, DonationStatus, DonationType, Slip } from "./donations"
 
 /**
  * Donations store on Supabase, used only on the server.
- * Donors don't sign in: the server writes with the project's secret key after checking the slip.
+ * Donors don't sign in: the server writes with the project's secret key.
+ * Every gift is saved as "pending"; the team approves or rejects it in the Supabase table.
  * Table and bucket are set up by supabase/schema.sql.
  */
 
@@ -29,16 +31,15 @@ interface Row {
   unit_id: string | null
   item: string | null
   deposit_date: string
-  status: "verified" | "review" | "approved"
+  status: DonationStatus
 }
 
-/** Public view: only confirmed gifts, no contact details, no slips. */
+/** Public view: only approved gifts, no contact details, no slips. */
 export async function listPublicDonations(): Promise<Donation[]> {
   const { data, error } = await db()
     .from("donations")
     .select("created_at, name, amount, type, unit_id, item, deposit_date, status")
-    .eq("hidden", false)
-    .in("status", ["verified", "approved"])
+    .eq("status", "approved")
     .order("created_at", { ascending: true })
   if (error) throw error
   return (data as Row[]).map((r) => ({
@@ -59,7 +60,7 @@ export async function sponsorTaken(unitId: string) {
     .select("id", { count: "exact", head: true })
     .eq("type", "sponsor")
     .eq("unit_id", unitId)
-    .eq("hidden", false)
+    .neq("status", "rejected")
   if (error) throw error
   return (count ?? 0) > 0
 }
@@ -72,10 +73,6 @@ export interface NewDonation {
   item: string | null
   depositDate: string
   contact: string | null
-  status: "verified" | "review"
-  slipAmount: number | null
-  slipAccount: string | null
-  checkNote: string
 }
 
 export class TakenError extends Error {}
@@ -98,10 +95,6 @@ export async function saveDonation(d: NewDonation, slip: Slip) {
     deposit_date: d.depositDate,
     contact: d.contact,
     slip_path: path,
-    status: d.status,
-    slip_amount: d.slipAmount,
-    slip_account: d.slipAccount,
-    check_note: d.checkNote,
   })
   if (error) {
     await db().storage.from(BUCKET).remove([path])
@@ -109,4 +102,27 @@ export async function saveDonation(d: NewDonation, slip: Slip) {
     if (error.code === "23505") throw new TakenError()
     throw error
   }
+}
+
+/* ---------- request helpers ---------- */
+
+const MAX_B64 = Math.ceil(LAB_CONFIG.slip.maxMB * 1024 * 1024 * 1.4)
+
+export function parseSlip(v: unknown): Slip | null {
+  if (!v || typeof v !== "object") return null
+  const s = v as Record<string, unknown>
+  if (typeof s.data !== "string" || typeof s.type !== "string" || !s.data || s.data.length > MAX_B64) return null
+  if (!(s.type in EXT)) return null
+  return { data: s.data, type: s.type, name: String(s.name || "slip").slice(0, 80), size: Number(s.size) || 0 }
+}
+
+/** Very small per-instance rate limit, so the form can't be used to flood storage. */
+const hits = new Map<string, number[]>()
+export function rateLimited(req: Request, limit = 20, windowMs = 10 * 60_000) {
+  const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim()
+  const now = Date.now()
+  const list = (hits.get(ip) || []).filter((t) => now - t < windowMs)
+  list.push(now)
+  hits.set(ip, list)
+  return list.length > limit
 }

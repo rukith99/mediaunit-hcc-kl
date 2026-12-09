@@ -97,7 +97,7 @@ export function LabApp() {
 
   const submit = useCallback(async (d: DonationRecord) => {
     scene?.setPaused(true) // new items arrive after the thank-you message closes
-    let status: "verified" | "review" = "review"
+    let status: "pending" | "approved" = "pending"
     try {
       status = (await add(d)).status
     } catch (e) {

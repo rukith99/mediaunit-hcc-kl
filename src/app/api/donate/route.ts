@@ -1,23 +1,16 @@
 import { LAB_CONFIG } from "@/lib/lab/config"
 import { ANON, findUnit, unitLabel } from "@/lib/lab/donations"
-import { listPublicDonations, saveDonation, sponsorTaken, supabaseEnabled, TakenError } from "@/lib/lab/donations-server"
-import { checkSlip } from "@/lib/lab/slip-check"
-import { parseSlip, rateLimited, readSlip, verifySignedReading } from "@/lib/lab/slip-server"
-
-export const maxDuration = 60
+import { parseSlip, rateLimited, saveDonation, sponsorTaken, supabaseEnabled, TakenError } from "@/lib/lab/donations-server"
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max)
 
 /**
- * Records a donation. No sign-in: anyone can send one, but the slip is checked here on the
- * server (a signed reading from /api/verify-slip is reused, otherwise it is read again), so a
- * donation is only marked "verified" when the amount and our account number really are on the slip.
- * The slip goes to the private "slips" bucket and the gift to the donations table in Supabase.
- * Verified gifts show on the site straight away; anything else waits for the team.
+ * Records a donation. No sign-in: the slip goes to the private "slips" bucket and the gift to
+ * the donations table in Supabase as "pending". It shows on the site once the team approves it.
  */
 export async function POST(req: Request) {
   if (!supabaseEnabled()) return Response.json({ ok: false, error: "backend" }, { status: 500 })
-  if (rateLimited(req, 20)) return Response.json({ ok: false, error: "rate" }, { status: 429 })
+  if (rateLimited(req)) return Response.json({ ok: false, error: "rate" }, { status: 429 })
 
   const d = (await req.json().catch(() => null)) as Record<string, unknown> | null
   const slip = parseSlip(d?.slip)
@@ -38,19 +31,8 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, error: "date" })
 
   try {
-    // checked before reading the slip, so a taken item doesn't cost a slip reading
+    // checked first so a taken item doesn't upload a slip for nothing (the database enforces it too)
     if (unit && (await sponsorTaken(unit.id))) return Response.json({ ok: false, error: "taken" })
-  } catch (e) {
-    console.error("Could not reach Supabase", e)
-    return Response.json({ ok: false, error: "server" }, { status: 502 })
-  }
-
-  const signed = verifySignedReading(slip, d.reading, d.token)
-  const reading = signed !== undefined ? signed : await readSlip(slip)
-  const check = checkSlip(reading, amount, LAB_CONFIG.bank.accountNumber)
-  const status = check.verdict === "verified" ? "verified" : "review"
-
-  try {
     await saveDonation(
       {
         type,
@@ -60,14 +42,10 @@ export async function POST(req: Request) {
         item: unit ? unitLabel(unit) : null,
         depositDate,
         contact: clean(d.contact, 80) || null,
-        status,
-        slipAmount: check.amount.found,
-        slipAccount: check.account.found?.slice(0, 40) ?? null,
-        checkNote: `amount ${check.amount.status}, account ${check.account.status}${reading ? `, ${reading.legibility}` : ", not read"}`,
       },
       slip,
     )
-    return Response.json({ ok: true, status, donations: await listPublicDonations(), check })
+    return Response.json({ ok: true, status: "pending" })
   } catch (e) {
     if (e instanceof TakenError) return Response.json({ ok: false, error: "taken" })
     console.error("Could not save the donation", e)

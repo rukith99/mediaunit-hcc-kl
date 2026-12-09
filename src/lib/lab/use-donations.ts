@@ -38,7 +38,7 @@ export function useDonations() {
 
   const add = useCallback(async (d: DonationRecord) => {
     const result = await addDonation(d)
-    setDonations(result.donations.filter(isPublic).map((x) => ({ ...x, amount: Number(x.amount) || 0 })))
+    if (result.donations) setDonations(result.donations.filter(isPublic).map((x) => ({ ...x, amount: Number(x.amount) || 0 })))
     return result
   }, [])
 

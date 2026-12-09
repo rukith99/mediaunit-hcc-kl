@@ -5,6 +5,9 @@
  * Prices come from Cameralk quotation HCQD003121 (15-10-2026) and include 18% VAT,
  * so the goal matches the quotation total of Rs 2,202,470.
  * Keep each `model` as it is: it links the item to its 3D model.
+ *
+ * Changed a price or an item? Update the items list in supabase/schema.sql to match,
+ * then run that file again in Supabase.
  */
 
 export type ModelId =

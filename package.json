@@ -10,7 +10,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/google-sans": "^5.3.4",
     "@supabase/supabase-js": "^2.120.0",

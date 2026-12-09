@@ -12,9 +12,8 @@ const res = await build({
   define: { "process.env.NEXT_PUBLIC_SUPABASE_URL": '""', "process.env.NODE_ENV": '"production"' },
   logLevel: "warning",
   plugins: [{
-    name: "preview-slip-reader",
+    name: "preview-server-only",
     setup(b) {
-      b.onResolve({ filter: /lib\/lab\/slip-reader-client$/ }, () => ({ path: new URL("./shims/slip-reader-client.ts", import.meta.url).pathname }))
       b.onResolve({ filter: /^server-only$/ }, () => ({ path: "server-only", namespace: "empty" }))
       b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "" }))
     },

@@ -1,7 +1,8 @@
 import { LAB_CONFIG, type ProductConfig } from "./config"
-import type { SlipCheck, SlipReading } from "./slip-check"
 
+/** Same values as the donation_type and donation_status enums in supabase/schema.sql. */
 export type DonationType = "general" | "sponsor"
+export type DonationStatus = "pending" | "approved" | "rejected"
 
 /** A recorded donation as shown publicly (slip and contact details stay private). */
 export interface Donation {
@@ -12,12 +13,12 @@ export interface Donation {
   item?: string
   time?: string
   depositDate?: string
-  /** verified (slip matched), review (waiting for the team) or approved (team confirmed) */
-  status?: "verified" | "review" | "approved"
+  /** pending (waiting for the team), approved (shown) or rejected */
+  status?: DonationStatus
 }
 
-/** Only checked gifts count publicly; "review" ones wait for the team. */
-export const isPublic = (d: Donation) => d.status !== "review"
+/** Only approved gifts count publicly; pending ones wait for the team. */
+export const isPublic = (d: Donation) => d.status === "approved"
 
 /** Deposit slip attached when recording a donation. */
 export interface Slip {
@@ -32,17 +33,13 @@ export interface Slip {
 export interface DonationRecord extends Donation {
   contact?: string
   slip: Slip
-  /** what was read from the slip in the browser step (re-checked on the server) */
-  reading?: SlipReading | null
-  token?: string
-  check?: SlipCheck
 }
 
 export interface AddResult {
-  donations: Donation[]
-  /** how the slip check came out: verified gifts show at once, others wait for the team */
-  status: "verified" | "review"
-  check?: SlipCheck
+  /** the updated public list, when it changed straight away (preview mode) */
+  donations?: Donation[]
+  /** "pending": saved, waiting for the team. "approved": preview mode, shown at once. */
+  status: "pending" | "approved"
 }
 
 export type UnitStatus = "open" | "partial" | "funded" | "sponsored"
@@ -167,22 +164,21 @@ export async function listDonations(): Promise<Donation[]> {
 
 export async function addDonation(record: DonationRecord): Promise<AddResult> {
   if (isRemote()) {
-    // goes through our server, which checks the slip before saving it
+    // goes through our server, which saves the slip and the gift as "pending"
     const res = await fetch("/api/donate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(record),
     })
-    const json = (await res.json().catch(() => ({ ok: false }))) as { ok: boolean; donations?: Donation[]; error?: string; check?: SlipCheck; status?: string }
+    const json = (await res.json().catch(() => ({ ok: false }))) as { ok: boolean; error?: string }
     if (!json.ok) throw new DonationError(json.error || "save")
-    // the server has the final say: it re-checks the slip before saving
-    return { donations: json.donations ?? [], status: json.status === "verified" ? "verified" : "review", check: json.check }
+    return { status: "pending" }
   }
-  // preview mode: keep the public fields in this browser (the slip itself is not stored)
+  // preview mode: keep the public fields in this browser (the slip itself is not stored).
+  // There's no team to review a preview, so gifts count at once to show how the lab fills up.
   const list = readLocal()
-  // a sponsorship waiting for review still holds the item
   if (record.type === "sponsor" && list.some((x) => x.type === "sponsor" && x.unitId === record.unitId)) throw new DonationError("taken")
-  const status = record.check?.verdict === "verified" ? "verified" : "review"
+  const status = "approved"
   const { type, amount, name, unitId, item, depositDate } = record
   list.push({ type, amount, name, unitId, item, depositDate, status, time: new Date().toISOString() })
   try {
@@ -191,7 +187,7 @@ export async function addDonation(record: DonationRecord): Promise<AddResult> {
   } catch {
     /* storage unavailable: keep going in memory */
   }
-  return { donations: list, status, check: record.check }
+  return { donations: list, status }
 }
 
 /** Turn a chosen file into a slip: photos are resized to a sharp ~1600px JPEG, PDFs are kept as they are. */

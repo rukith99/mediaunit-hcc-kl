@@ -21,13 +21,13 @@ export function ThankYouDialog({ donation, onClose }: { donation: Donation | nul
             <BrandLogos size={56} className="mx-auto mb-6 w-fit" />
             <DialogTitle className="display-title text-[30px]">{named ? `Thank you, ${named}.` : "Thank you."}</DialogTitle>
             <DialogDescription className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-              {donation.status === "review" ? (
+              {donation.status === "pending" ? (
                 donation.type === "sponsor"
                   ? <>We&apos;ve received your slip. The {donation.item} is held for you while our team checks it, and your name will show once it&apos;s confirmed.</>
                   : <>We&apos;ve received your slip for <span className="figures font-semibold text-foreground">{money(donation.amount)}</span>. Your gift will show on the site once our team has checked it.</>
               ) : donation.type === "sponsor"
-                ? <>Your slip matches. You&apos;ve sponsored the {donation.item}, and it&apos;s now reserved in your name. Watch it arrive in the lab.</>
-                : <>Your slip matches. Your gift of <span className="figures font-semibold text-foreground">{money(donation.amount)}</span> brings the {LAB_CONFIG.brandName} lab one step closer.</>}
+                ? <>You&apos;ve sponsored the {donation.item}, and it&apos;s now reserved in your name. Watch it arrive in the lab.</>
+                : <>Your gift of <span className="figures font-semibold text-foreground">{money(donation.amount)}</span> brings the {LAB_CONFIG.brandName} lab one step closer.</>}
             </DialogDescription>
             <Button onClick={onClose} className="mt-7 h-12 w-full rounded-full text-[15px] font-semibold hover:bg-purple-dark">Back to the lab</Button>
             <Button asChild variant="link" className="mt-2 h-auto text-[13px] font-medium text-muted-foreground hover:text-primary">
