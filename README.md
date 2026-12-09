@@ -36,7 +36,7 @@ Prices come from Cameralk quotation HCQD003121 and include 18% VAT, so the goal 
 2. **Record.** After depositing, they click *I've made the deposit*, enter the amount they deposited and add a photo or PDF of the slip (or a screenshot of the transfer). Donors who deposited earlier can jump straight here with *Already deposited? Record it*.
 3. **Slip check.** As soon as the slip is added, the server sends it to Claude, which reads the amount, the account the money went into, the date and the reference. Plain code then compares them (no AI judgement):
    - **Amount** must equal the amount entered (for a sponsorship, the item's price).
-   - **Account number** must be ours. Full numbers must match exactly; masked ones (`XXXXXXXX5944`) must agree on every visible digit, with at least 4 shown.
+   - **Account number** must be ours. Full numbers must match exactly; masked ones (`XXXXXXXX8991`) must agree on every visible digit, with at least 4 shown.
    - The donor sees the result right away: ✓ or ✕ for each. If only the amount differs, *Use this* fills in the amount from the slip. The deposit date is filled in from the slip.
 4. **Result.**
    - **Verified** (both match): the gift shows at once. The total and milestones update, the item arrives on its podium, and the name joins the supporters page.
@@ -44,33 +44,34 @@ Prices come from Cameralk quotation HCQD003121 and include 18% VAT, so the goal 
 
 The slip is checked again on the server when the gift is submitted (or a signed copy of the first reading is reused, so the slip is read only once), so a donor can't fake a "verified" result from the browser. Photos are resized to about 1600 px before upload. Slips and contact details are never shown on the website.
 
-## Saving donations for everyone (Google Sheet)
+## Saving donations for everyone (Supabase)
 
-Out of the box the site runs in **preview mode**: donations are saved only in the visitor's own browser. To share one list between all visitors and lock sponsored items for everyone:
+Out of the box the site runs in **preview mode**: donations are saved only in the visitor's own browser. To share one list between all visitors, keep every slip and lock sponsored items for everyone, connect a Supabase project. Donors never sign in.
 
-1. With the college Google account, create a Google Sheet. Open **Extensions → Apps Script**, replace the code with `apps-script/Code.gs`, and save.
-2. Click **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**. Deploy and approve.
-3. In the Apps Script, open **Project Settings → Script properties** and add `DONATIONS_SECRET` with a long random value. The sheet then accepts records only from your website's server.
+1. Create a project at https://supabase.com.
+2. Open **SQL Editor → New query**, paste `supabase/schema.sql` and click **Run**. This creates the `donations` table and a private `slips` storage bucket.
+3. In **Project Settings → API keys**, copy the project URL and a **secret key** (or the legacy `service_role` key).
 4. Create a Claude API key at https://platform.claude.com.
 5. Put the values in `.env.local` (see `.env.example`), or in your host's environment variables:
    ```
-   NEXT_PUBLIC_DONATIONS_URL=https://script.google.com/macros/s/XXXX/exec
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_...
    ANTHROPIC_API_KEY=sk-ant-...
-   DONATIONS_SECRET=the-same-long-random-value
+   DONATIONS_SECRET=a-long-random-value
    ```
 6. Rebuild and redeploy the site.
 
-Without `ANTHROPIC_API_KEY`, nothing is checked automatically and every gift waits for the team. Without `DONATIONS_SECRET`, the sheet treats every record as *review*.
+**How it stays safe without sign-in:** the browser never talks to Supabase. It sends the gift to this site's server (`/api/donate`), which checks the slip, uploads it to the private `slips` bucket and adds the row using the secret key. The table has row level security on and no public policies, so nobody can read slips or contact details, or write a "verified" gift, with the public key. The public list (`/api/donations`) returns only confirmed gifts, without slips or contact details. Keep `SUPABASE_SECRET_KEY` server-side only (never prefix it with `NEXT_PUBLIC_`).
+
+Without `ANTHROPIC_API_KEY`, nothing is checked automatically and every gift waits for the team. Without `DONATIONS_SECRET`, each slip is simply read twice (once when chosen, once on submit).
 
 **Cost:** each slip is read once by Claude Sonnet 5.5, roughly a cent or two per slip. Set `SLIP_MODEL=claude-haiku-5-5` to make it cheaper (it is weaker on handwriting). A small per-visitor limit stops the slip reader being used for anything else.
 
-Every gift then becomes a row in the **Donations** sheet, and each slip is saved to a private Google Drive folder called **Media Lab Fundraiser slips** (the Sheet's *Slip* column links to it). The first deployment asks for Drive permission so the script can save slips.
+Only one person can sponsor each unit; the database refuses a second sponsor, and the website offers to record that deposit as a general gift instead.
 
-Only one person can sponsor each unit; the script refuses a second sponsor, and the website offers to record that deposit as a general gift instead.
+**Reviewing gifts** (Supabase **Table Editor → donations**): rows with `status` **review** are hidden from the site. The `slip_amount`, `slip_account` and `check_note` columns show what was read; `slip_path` is the file in **Storage → slips**. If the money is in the bank statement, change `status` to **approved**: the gift then shows on the site. To discard a row, set `hidden` to `true`; a discarded sponsorship frees that item again.
 
-**Reviewing gifts:** rows with Status **review** are hidden from the site. The *Slip amount*, *Slip account* and *Check note* columns show what was read. Open the slip, and if the money is in the bank statement, change Status to **approved**: the gift then shows on the site. To discard a row, set **Show** to `FALSE`; a discarded sponsorship frees that item again.
-
-Even verified gifts are worth reconciling with the bank statement (tick **Checked**): a slip can be edited or reused, and the check reads the slip, not the bank. If you change prices in `config.ts`, update `UNIT_PRICES` in `Code.gs` to match.
+Even verified gifts are worth reconciling with the bank statement (tick `checked`): a slip can be edited or reused, and the check reads the slip, not the bank.
 
 ## How it works
 
@@ -84,7 +85,7 @@ Button, Card, Dialog, DropdownMenu, Input, Label, Progress, Badge, Table and Son
 
 ## Deploying
 
-Any Next.js host works. On Vercel: import the project, add `NEXT_PUBLIC_DONATIONS_URL` under Environment Variables, and deploy.
+Any Next.js host works. On Vercel: import the project, add the variables from `.env.example` under Environment Variables, and deploy.
 
 ## Preview build
 

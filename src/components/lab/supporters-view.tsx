@@ -122,7 +122,7 @@ export function SupportersView() {
           <span>Questions?</span>
           {LAB_CONFIG.contact.map((c) => <span key={c}>{c}</span>)}
         </p>
-        {!remote && <p className="text-xs text-muted-foreground">Preview mode: donations are only saved in this browser until the site is connected to the college&apos;s Google Sheet.</p>}
+        {!remote && <p className="text-xs text-muted-foreground">Preview mode: donations are only saved in this browser until the site is connected to the database.</p>}
       </section>
     </main>
   )

@@ -136,10 +136,10 @@ export function impactOf(state: LabState, donations: Donation[], amount: number)
   return { lead: "Your gift covers ", strong: `${Math.max(1, Math.round((amount / nx.price) * 100))}%`, tail: ` of the ${nx.product.name}.` }
 }
 
-/* ---------- storage: Google Sheet (Apps Script) or this browser (preview) ---------- */
+/* ---------- storage: Supabase (through our server) or this browser (preview) ---------- */
 
 const LS_KEY = "crusaders-media-lab-donations-v1"
-export const isRemote = () => /^https:\/\//.test(LAB_CONFIG.backendUrl)
+export const isRemote = () => /^https:\/\//.test(LAB_CONFIG.supabaseUrl)
 
 export class DonationError extends Error {
   constructor(public code: string) {
@@ -157,8 +157,7 @@ function readLocal(): Donation[] {
 
 export async function listDonations(): Promise<Donation[]> {
   if (isRemote()) {
-    const url = LAB_CONFIG.backendUrl + (LAB_CONFIG.backendUrl.includes("?") ? "&" : "?") + "action=list&t=" + Date.now()
-    const res = await fetch(url)
+    const res = await fetch("/api/donations", { cache: "no-store" })
     const json = (await res.json()) as { ok: boolean; donations?: Donation[]; error?: string }
     if (!json.ok) throw new DonationError(json.error || "load")
     return json.donations ?? []
@@ -176,7 +175,7 @@ export async function addDonation(record: DonationRecord): Promise<AddResult> {
     })
     const json = (await res.json().catch(() => ({ ok: false }))) as { ok: boolean; donations?: Donation[]; error?: string; check?: SlipCheck; status?: string }
     if (!json.ok) throw new DonationError(json.error || "save")
-    // the sheet has the final say (it only accepts "verified" from our own server)
+    // the server has the final say: it re-checks the slip before saving
     return { donations: json.donations ?? [], status: json.status === "verified" ? "verified" : "review", check: json.check }
   }
   // preview mode: keep the public fields in this browser (the slip itself is not stored)

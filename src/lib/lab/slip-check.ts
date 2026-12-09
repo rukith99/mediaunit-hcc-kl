@@ -92,7 +92,7 @@ const MASK = /[xX*•●]/
 /**
  * Compare an account number read from a slip with ours.
  * Full numbers must be identical (ignoring spaces and dashes). Masked numbers
- * (e.g. "1050****5944") must agree on every visible digit, aligned from the right,
+ * (e.g. "0340****8991") must agree on every visible digit, aligned from the right,
  * and show at least 4 digits.
  */
 export function compareAccount(found: string | null, ours: string): FieldStatus {

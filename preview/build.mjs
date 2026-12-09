@@ -9,7 +9,7 @@ const res = await build({
   jsx: "automatic", tsconfig: "tsconfig.json",
   loader: { ".webp": "dataurl", ".jpg": "dataurl", ".woff2": "dataurl" },
   alias: { "next/link": "./preview/shims/link.tsx", "next/image": "./preview/shims/image.tsx", "next/dynamic": "./preview/shims/dynamic.tsx" },
-  define: { "process.env.NEXT_PUBLIC_DONATIONS_URL": '""', "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NEXT_PUBLIC_SUPABASE_URL": '""', "process.env.NODE_ENV": '"production"' },
   logLevel: "warning",
   plugins: [{
     name: "preview-slip-reader",

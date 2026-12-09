@@ -34,11 +34,11 @@ export const LAB_CONFIG = {
   minAmount: 100,
 
   /**
-   * Google Apps Script web app URL that stores donations in the college's Google Sheet
-   * (see apps-script/Code.gs and the README). Set NEXT_PUBLIC_DONATIONS_URL in .env.local.
+   * Supabase project URL. Donations and slips are stored there through this site's server
+   * (see supabase/schema.sql and the README). Set NEXT_PUBLIC_SUPABASE_URL in .env.local.
    * Leave it empty for preview mode: donations are then saved in this browser only.
    */
-  backendUrl: process.env.NEXT_PUBLIC_DONATIONS_URL ?? "",
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
 
   products: [
     { id: "a7iii", model: "camera", short: "a7 III bodies", name: "Sony Alpha a7 III camera body", qty: 2, unitPrice: 471410, blurb: "A full-frame mirrorless camera for photography and 4K video. The heart of every shoot." },
@@ -53,10 +53,10 @@ export const LAB_CONFIG = {
 
   /** Account donors deposit into (shown in step 1, and every slip is checked against it). */
   bank: {
-    bankName: "Sampath Bank",
+    bankName: "Hatton National Bank (HNB)",
     branch: "Kalutara Branch",
-    accountName: "R A Rukith Kaveenda Ranasinghe",
-    accountNumber: "105052455944",
+    accountName: "Holy Cross College Kalutara",
+    accountNumber: "034020248991",
   },
   /** Reference donors write on the deposit slip / online transfer. */
   depositReference: "Media Lab Fundraiser",
