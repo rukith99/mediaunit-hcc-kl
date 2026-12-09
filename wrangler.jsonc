@@ -13,6 +13,9 @@
     // must match "name" above
     { "binding": "WORKER_SELF_REFERENCE", "service": "crusadersmedia" }
   ],
+  // Public address: https://crusadersmedia.<your-subdomain>.workers.dev, plus preview links for pull requests
+  "workers_dev": true,
+  "preview_urls": true,
   "observability": { "enabled": true },
   // Keep variables set in the Cloudflare dashboard when deploying from the command line.
   // NEXT_PUBLIC_SUPABASE_URL is baked in at build time (see README, "Deploying to Cloudflare").
