@@ -13,7 +13,7 @@ npm run build      # production build
 npm start          # serve the production build
 ```
 
-Node.js 20.9 or newer is required. The site needs a Node host (such as Vercel), because donations are saved through the server.
+Node.js 20.9 or newer is required. The site needs a server, because donations are saved through it. It's set up for **Cloudflare Workers** (see [Deploying to Cloudflare](#deploying-to-cloudflare)); any other Next.js host works too.
 
 ## What to edit
 
@@ -74,9 +74,44 @@ Only one person can sponsor each unit: the database refuses a second sponsor (un
 
 Button, Card, Dialog, DropdownMenu, Input, Label, Progress, Badge, Table and Sonner (toasts), in `src/components/ui/`. Add more with `npx shadcn@latest add <component>`.
 
-## Deploying
+## Deploying to Cloudflare
 
-Any Next.js host works. On Vercel: import the project, add the variables from `.env.example` under Environment Variables, and deploy.
+The site runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare) (`@opennextjs/cloudflare`). The files involved:
+
+| File | What it does |
+| --- | --- |
+| `wrangler.jsonc` | The Worker: its name (`crusadersmedia`), the `nodejs_compat` flag and the static files. The `WORKER_SELF_REFERENCE` service must use the same name as the Worker. |
+| `open-next.config.ts` | Serves the prerendered pages from Workers static assets (no R2 or KV needed). |
+| `public/_headers` | Long cache for the hashed files in `/_next/static`. |
+| `.dev.vars.example` | Copy to `.dev.vars` for `npm run preview`. |
+
+### Deploying from GitHub (Workers Builds)
+
+In the Cloudflare dashboard, open **Workers & Pages → crusadersmedia → Settings**:
+
+1. **Build → Build configuration**
+   - Build command: `npx opennextjs-cloudflare build`
+   - Deploy command: `npx opennextjs-cloudflare deploy`
+2. **Build → Variables and secrets** (used while building): add `NEXT_PUBLIC_SUPABASE_URL`. `NEXT_PUBLIC_` values are baked in at build time, so it must be here.
+3. **Variables and Secrets** (used while running): add `NEXT_PUBLIC_SUPABASE_URL` as text, and `SUPABASE_SECRET_KEY` as a **Secret**.
+4. Push to `main` (or click **Retry build**). The site is at the `*.workers.dev` address shown under **Domains**, where you can also add your own domain.
+
+If you rename the Worker in Cloudflare, change both names in `wrangler.jsonc` to match, or the deploy fails with "Service binding 'WORKER_SELF_REFERENCE' references Worker … which was not found".
+
+### Deploying from your computer
+
+```bash
+npx wrangler login
+npx wrangler secret put SUPABASE_SECRET_KEY     # paste the key when asked
+npm run deploy                                  # reads NEXT_PUBLIC_SUPABASE_URL from .env.local
+```
+
+`npm run preview` builds the same Worker and runs it locally at http://localhost:8787 (put the values in `.dev.vars`). `next dev` still works as usual for day-to-day changes.
+
+Notes:
+- `cacheComponents` is off in `next.config.ts`, because the adapter doesn't fully support Cache Components yet and the site doesn't use them.
+- The Worker is about 1.1 MB gzipped, under the 3 MB limit of the free Workers plan.
+- On another host (such as Vercel), deploy as a normal Next.js app with the variables from `.env.example`.
 
 ## Preview build
 

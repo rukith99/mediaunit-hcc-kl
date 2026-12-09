@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Worker that serves the site (built by @opennextjs/cloudflare)
+  "name": "crusadersmedia",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // must match "name" above
+    { "binding": "WORKER_SELF_REFERENCE", "service": "crusadersmedia" }
+  ],
+  "observability": { "enabled": true },
+  // Keep variables set in the Cloudflare dashboard when deploying from the command line.
+  // NEXT_PUBLIC_SUPABASE_URL is baked in at build time (see README, "Deploying to Cloudflare").
+  // The secret key is added with: npx wrangler secret put SUPABASE_SECRET_KEY
+  "keep_vars": true
+}
