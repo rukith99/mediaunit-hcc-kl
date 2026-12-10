@@ -53,7 +53,7 @@ export function MilestoneProgress({ total, itemsDone, itemsTotal }: { total: num
 
       <div className="relative pt-1.5 pb-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(pct)} aria-label="Funds raised">
         <div className="relative h-2.5 overflow-hidden rounded-full bg-secondary">
-          <div className="milestone-fill absolute inset-y-0 left-0 rounded-full transition-[width] duration-[1600ms] ease-soft" style={{ width: `${barPct}%` }} />
+          <div className="milestone-fill absolute inset-y-0 left-0 rounded-full transition-[width] duration-1600 ease-soft" style={{ width: `${barPct}%` }} />
         </div>
         {MILESTONES.map((m) => {
           const hit = pct >= m

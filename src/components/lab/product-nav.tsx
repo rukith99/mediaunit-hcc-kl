@@ -23,7 +23,7 @@ export function ProductNav({ state, nextProductId, selectedId, onSelect, onOverv
 }) {
   const current = PRODUCTS.find((p) => p.id === selectedId)
   return (
-    <div className="fixed bottom-8 right-9 z-20 hidden animate-rise [animation-delay:.85s] md:block">
+    <div className="absolute bottom-4 right-4 z-20 hidden animate-rise [animation-delay:.85s] md:block lg:bottom-8 lg:right-9">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button

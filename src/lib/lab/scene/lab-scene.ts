@@ -109,6 +109,7 @@ export class LabScene {
   private last = performance.now()
   private time = 0
   private disposed = false
+  private sizeObserver!: ResizeObserver
 
   constructor(opts: LabSceneOptions) {
     this.opts = opts
@@ -154,6 +155,8 @@ export class LabScene {
     this.roomBox = new THREE.Box3().setFromObject(room.room)
     this.addGear(createGearBuilders(look))
 
+    this.sizeObserver = new ResizeObserver(() => this.resize())
+    this.sizeObserver.observe(opts.canvas)
     window.addEventListener("resize", this.resize)
     window.addEventListener("pointermove", this.onPointer, { passive: true })
     this.resize()
@@ -236,6 +239,7 @@ export class LabScene {
   dispose() {
     this.disposed = true
     cancelAnimationFrame(this.raf)
+    this.sizeObserver.disconnect()
     window.removeEventListener("resize", this.resize)
     window.removeEventListener("pointermove", this.onPointer)
     this.controls.dispose()
@@ -455,13 +459,20 @@ export class LabScene {
 
   /* ---------- frame loop ---------- */
 
+  /** The canvas's own size: full screen on desktop, a block at the top of the page on phones and tablets. */
+  private viewSize() {
+    const c = this.opts.canvas
+    return { w: c.clientWidth || window.innerWidth, h: c.clientHeight || window.innerHeight }
+  }
+
   private onPointer = (e: PointerEvent) => {
-    this.pointer.x = (e.clientX / window.innerWidth) * 2 - 1
-    this.pointer.y = -((e.clientY / window.innerHeight) * 2 - 1)
+    const r = this.opts.canvas.getBoundingClientRect()
+    this.pointer.x = THREE.MathUtils.clamp(((e.clientX - r.left) / (r.width || 1)) * 2 - 1, -1, 1)
+    this.pointer.y = -THREE.MathUtils.clamp(((e.clientY - r.top) / (r.height || 1)) * 2 - 1, -1, 1)
   }
 
   private resize = () => {
-    const w = window.innerWidth, h = window.innerHeight, mob = this.isMobile()
+    const { w, h } = this.viewSize(), mob = this.isMobile()
     this.renderer.setSize(w, h, false)
     this.composer.setSize(w, h)
     this.ao.setSize(w * this.dpr, h * this.dpr)
@@ -479,7 +490,7 @@ export class LabScene {
     const avail = mob ? 1 : Math.max(0.5, (w - left - 40) / w)
     this.frustumH = mob ? Math.max((eh / 2) * 1.06, (ew / 2 / this.aspect) * 1.04) : Math.max((eh / 2) * 1.1, (ew / 2 / (this.aspect * avail)) * 1.0)
     Object.assign(this.camera, { left: -this.frustumH * this.aspect, right: this.frustumH * this.aspect, top: this.frustumH, bottom: -this.frustumH })
-    const sx = mob ? 0 : left / 2, sy = mob ? -h * 0.14 : h * 0.02
+    const sx = mob ? 0 : left / 2, sy = mob ? h * 0.06 : h * 0.02
     this.camera.setViewOffset(w, h, -sx, -sy, w, h)
     this.controls.minZoom = this.homeZoom * 0.8
     this.controls.maxZoom = this.homeZoom * 10
@@ -524,7 +535,7 @@ export class LabScene {
     this.controls.update()
     this.composer.render()
 
-    const w = window.innerWidth, h = window.innerHeight, pv = V()
+    const { w, h } = this.viewSize(), pv = V()
     for (const p of this.products.values()) {
       const el = p.hotspot
       if (!el) continue

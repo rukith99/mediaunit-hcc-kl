@@ -111,14 +111,21 @@ export function LabApp() {
   }, [add, scene])
 
   return (
-    <main className="relative h-dvh overflow-hidden bg-white">
-      <LabCanvas
+    <main className="relative min-h-dvh bg-white lg:h-dvh lg:overflow-hidden">
+      {/* phones and tablets: the 3D lab is a block at the top and the content follows below it;
+          desktop: the lab fills the screen and the content floats over it */}
+      <section className="relative h-[55svh] min-h-90 overflow-hidden lg:fixed lg:inset-0 lg:h-auto">
+        <LabCanvas
         onReady={setScene}
         onRevealStart={(id) => { const u = findUnit(id); if (u) toast(`${unitLabel(u)} added to the lab`) }}
         onQueueDone={() => { if (allDone) toast("Every item is funded. Thank you!") }}
         onFocusChange={() => {}}
       />
-      <Hotspots scene={scene} state={state} nextProductId={next?.product.id} onSelect={select} visible={!introOpen} />
+        <Hotspots scene={scene} state={state} nextProductId={next?.product.id} onSelect={select} visible={!introOpen} />
+        {!introOpen && (
+          <ProductNav state={state} nextProductId={next?.product.id} selectedId={selected} onSelect={select} onOverview={() => select(null)} />
+        )}
+      </section>
 
       {!introOpen && (
         <>
@@ -134,7 +141,6 @@ export function LabApp() {
             onRecordExisting={() => setPending({ type: "general", step: "record" })}
             invalid={invalid}
           />
-          <ProductNav state={state} nextProductId={next?.product.id} selectedId={selected} onSelect={select} onOverview={() => select(null)} />
         </>
       )}
 

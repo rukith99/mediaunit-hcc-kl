@@ -19,7 +19,7 @@ export function ItemPanel({ productId, state, onClose, onSponsor }: {
     <Card
       aria-live="polite"
       className={cn(
-        "fixed bottom-2 left-2 right-2 z-40 gap-0 rounded-2xl border-0 py-0 shadow-soft transition-transform duration-[900ms] ease-soft md:bottom-auto md:left-auto md:right-9 md:top-[120px] md:w-[330px]",
+        "fixed bottom-2 left-2 right-2 z-40 gap-0 rounded-2xl border-0 py-0 shadow-soft transition-transform duration-900 ease-soft md:bottom-auto md:left-auto md:right-9 md:top-[120px] md:w-[330px]",
         p ? "translate-x-0 translate-y-0" : "translate-y-[calc(100%+40px)] md:translate-x-[calc(100%+60px)] md:translate-y-0",
       )}
     >

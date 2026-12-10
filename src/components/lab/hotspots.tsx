@@ -13,7 +13,7 @@ export function Hotspots({ scene, state, nextProductId, onSelect, visible }: {
   visible: boolean
 }) {
   return (
-    <div className={cn("pointer-events-none fixed inset-0 z-10 transition-opacity duration-1000 ease-soft", visible ? "opacity-100" : "opacity-0")}>
+    <div className={cn("pointer-events-none absolute inset-0 z-10 transition-opacity duration-1000 ease-soft", visible ? "opacity-100" : "opacity-0")}>
       {PRODUCTS.map((p) => {
         const open = p.units.filter((u) => !isDone(state.units.get(u.id))).length
         const status = open === 0 ? "done" : p.id === nextProductId ? "next" : "open"

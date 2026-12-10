@@ -27,7 +27,7 @@ export default function LabCanvas(events: LabCanvasEvents) {
       canvas,
       products: PRODUCTS.map((p) => ({ id: p.id, model: p.model, qty: p.qty })),
       assets: { crest: BRAND_ASSETS.crest, mediaPrint: BRAND_ASSETS.mediaPrint },
-      mobileBreakpoint: 767,
+      mobileBreakpoint: 1023,
       onRevealStart: (id) => handlers.current.onRevealStart(id),
       onQueueDone: () => handlers.current.onQueueDone(),
       onFocusChange: (f) => handlers.current.onFocusChange(f),
@@ -40,7 +40,7 @@ export default function LabCanvas(events: LabCanvasEvents) {
     <canvas
       ref={canvasRef}
       aria-label="3D view of the Crusaders' Media lab. Drag to look around; tap the dots to see each item."
-      className="fixed inset-0 block size-full cursor-grab touch-none active:cursor-grabbing"
+      className="absolute inset-0 block size-full cursor-grab touch-none active:cursor-grabbing"
     />
   )
 }
